@@ -1,9 +1,7 @@
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-find_package(Check REQUIRED)
-include_directories(${CHECK_INCLUDE_DIRS})
+include_directories(${CMAKE_SOURCE_DIR}/windows_deps/doctest)
 include_directories("/usr/local/include")
-link_directories(${CHECK_LIBRARY_DIRS})
 
 set(TEST_SOURCES
   check_gbe.cpp

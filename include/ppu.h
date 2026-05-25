@@ -1,6 +1,6 @@
 #pragma once
 
-#include <common.h>
+#include <common.hpp>
 
 void ppu_init();
 void ppu_tick();

@@ -1,8 +1,8 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
-#include <cart.h>
-#include <cpu.h>
-#include <emu.h>
+#include <cart.hpp>
+#include <cpu.hpp>
+#include <emu.hpp>
 #include <iostream>
 #include <stdio.h>
 
@@ -62,4 +62,8 @@ int emu_run(int argc, char **argv) {
   }
 
   return 0;
+}
+
+void emu_cycle(int cpu_cycle) {
+  // TODO
 }

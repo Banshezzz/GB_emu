@@ -2,20 +2,21 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <format>
 #include <fstream>
+#include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include <cart.h>
-#include <filesystem>
-#include <iostream>
-#include <memory>
+#include <cart.hpp>
 
 using namespace std::string_view_literals;
 
 typedef struct {
-  char filename[1024]; // Unnecessary at the moment
+  // char filename[1024]; // Unnecessary at the moment
   int32_t rom_size;
   std::vector<uint8_t> rom_data;
   rom_header *header;
@@ -149,7 +150,7 @@ bool cart_load(std::string cart) {
   std::ifstream file(cart, std::ios::binary | std::ios::ate);
 
   if (!file) {
-    printf("Failed to open: %s\n", cart.c_str());
+    std::cout << "Failed to open: " << cart.c_str() << "\n";
     return false;
   }
 
@@ -158,27 +159,37 @@ bool cart_load(std::string cart) {
   ctx.rom_data.resize(ctx.rom_size);
 
   file.read(reinterpret_cast<char *>(ctx.rom_data.data()), ctx.rom_size);
-  printf("Opened: %s\n", cart.c_str());
+  std::cout << "Opened: " << cart.c_str() << "\n";
   file.close();
 
   ctx.header = (rom_header *)(ctx.rom_data.data() + 0x100);
   ctx.header->title[15] = 0;
 
-  printf("Cartridge Loaded:\n");
-  printf("\t Title    : %s\n", ctx.header->title);
-  printf("\t Type     : %2.2X (%s)\n", ctx.header->type, cart_type_name());
-  printf("\t ROM Size : %d KB\n", 32 << ctx.header->rom_size);
-  printf("\t RAM Size : %2.2X\n", ctx.header->ram_size);
-  printf("\t LIC Code : %2.2X (%s)\n", ctx.header->lic_code, cart_lic_name());
-  printf("\t ROM Vers : %2.2X\n", ctx.header->version);
+  std::cout << "Cartridge Loaded:\n";
+  std::cout << std::format("\t Title    : {}\n", ctx.header->title);
+  std::cout << std::format("\t Type   : {:02X} ({})\n", ctx.header->type,
+                           cart_type_name());
+  std::cout << std::format("\t ROM Size : {} KB\n", 32 << ctx.header->rom_size);
+  std::cout << std::format("\t RAM Size : {:02X}\n", ctx.header->ram_size);
+  std::cout << std::format("\t LIC Code : {:02X} ({})\n", ctx.header->lic_code,
+                           cart_lic_name());
+  std::cout << std::format("\t ROM Vers : {:02X}\n", ctx.header->version);
 
   int16_t x = 0;
   for (int16_t i = 0x0134; i <= 0x014C; i++) {
     x = x - ctx.rom_data[i] - 1;
   }
 
-  printf("\t Checksum : %2.2X (%s)\n", ctx.header->checksum,
-         (x & 0xFF) ? "PASSED" : "FAILED");
+  std::cout << std::format("\t Checksum : {:02X} ({})\n", ctx.header->checksum,
+                           (x & 0xFF) ? "PASSED" : "FAILED");
 
   return true;
 }
+
+u8 cart_read(u16 address) {
+  // Support ROM ONLY for now
+
+  return ctx.rom_data[address];
+}
+
+void cart_write(u16 address, u8 value) {};

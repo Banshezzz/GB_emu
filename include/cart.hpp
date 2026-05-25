@@ -3,9 +3,11 @@
 #include <cstdint>
 #include <string>
 
+#include "common.hpp"
+
 using namespace std;
 
-typedef struct rom_header {
+struct rom_header {
   int8_t entry[4];
   int8_t logo[0x30];
 
@@ -23,3 +25,7 @@ typedef struct rom_header {
 };
 
 bool cart_load(string cart);
+
+u8 cart_read(u16 address);
+
+void cart_write(u16 address, u8 value);

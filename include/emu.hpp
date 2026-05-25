@@ -1,13 +1,15 @@
 #pragma once
 
-#include <common.h>
+#include <common.hpp>
 
 typedef struct {
-    bool paused;
-    bool running;
-    u64 ticks;
+  bool paused;
+  bool running;
+  u64 ticks;
 } emu_context;
 
 int emu_run(int argc, char **argv);
+
+void emu_cycle(int cpu_cycle);
 
 emu_context *emu_get_context();

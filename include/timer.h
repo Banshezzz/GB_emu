@@ -1,6 +1,6 @@
 #pragma once
 
-#include <common.h>
+#include <common.hpp>
 
 void timer_init();
 void timer_tick();
