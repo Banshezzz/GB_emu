@@ -26,13 +26,23 @@ struct cpu_ctx {
   u16 mem_dest;
   bool dest_is_mem;
   u8 cur_opcode;
-  instruction *cur_instr;
+  const instruction *cur_instr;
 
   bool halted;
   bool stepping;
+  bool int_master_enabled;
 };
 
 u16 cpu_read_reg(reg_type rt);
 
 void cpu_init();
+
 bool cpu_step();
+
+using IN_PROC = void (*)(cpu_ctx *);
+
+IN_PROC inst_get_processor(in_type type);
+
+inline bool CPU_FLAG_Z(cpu_ctx *ctx) { return BIT(ctx->cpu_regs.f, 7); }
+
+inline int CPU_FLAG_C(cpu_ctx *ctx) { return BIT(ctx->cpu_regs.f, 4); };

@@ -2,10 +2,15 @@
 #include <cart.hpp>
 #include <common.hpp>
 
-u8 bus_read(u16 address) {
-  if (address < 0x8000)
-    return cart_read(address);
+#include <format>
+#include <ostream>
 
+u8 bus_read(u16 address) {
+  if (address < 0x8000) {
+    // std::cout << std::format("| CART READING: {:04X} |\n", address);
+
+    return cart_read(address);
+  }
   no_impl();
 }
 

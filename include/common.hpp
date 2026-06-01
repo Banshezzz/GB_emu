@@ -11,12 +11,15 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
-template <typename T> inline int BIT(T a, T n) {
+template <typename T, typename U> inline bool BIT(T a, U n) {
   return (a & (1 << n)) ? 1 : 0;
 }
 
-template <typename T> inline T BIT_SET(T a, T n, T on) {
-  on ? (a) |= (1 << n) : (a) &= ~(1 << n);
+template <typename T, typename U> inline void BIT_SET(T a, U n, T on) {
+  if (on)
+    (a) |= (1 << n);
+  else
+    (a) &= ~(1 << n);
 }
 
 template <typename T> inline bool BETWEEN(T a, T b, T c) {

@@ -95,7 +95,8 @@ enum class in_type {
   IN_SRL,
   IN_BIT,
   IN_RES,
-  IN_SET
+  IN_SET,
+  COUNT
 };
 
 enum class cond_type { CT_NONE, CT_NZ, CT_Z, CT_NC, CT_C };
@@ -109,6 +110,6 @@ struct instruction {
   u8 param;
 };
 
-instruction *instruction_by_opcode(u8 opcode);
+const instruction *instruction_by_opcode(u8 opcode);
 
-std::string inst_name(in_type t);
+std::string_view inst_name(in_type t);
