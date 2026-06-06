@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 
+#include <bus.hpp>
 #include <common.hpp>
 #include <cpu.hpp>
 #include <emu.hpp>
@@ -46,7 +47,29 @@ void proc_none(cpu_ctx *ctx) {
 void proc_nop(cpu_ctx *ctx) {}
 
 void proc_ld(cpu_ctx *ctx) {
-  // TODO
+  // LD (BC), A for instance
+  if (ctx->dest_is_mem) {
+    // if 16 bit register
+    if (ctx->cur_instr->reg_2 >= reg_type::RT_AF)
+      bus_write_16(ctx->mem_dest, ctx->fetch_data);
+    else
+      bus_write(ctx->mem_dest, ctx->fetch_data);
+    return;
+  }
+
+  if (ctx->cur_instr->mode == addr_mode::AM_HL_SPR) {
+    u8 hflag = ((cpu_read_reg(ctx->cur_instr->reg_2) & 0xF) +
+                (ctx->fetch_data & 0xF)) >= 0x10;
+    u8 cflag = ((cpu_read_reg(ctx->cur_instr->reg_2) & 0xFF) +
+                (ctx->fetch_data & 0xFF)) >= 0x100;
+
+    cpu_set_flags(ctx, 0, 0, hflag, cflag);
+    cpu_set_reg(ctx->cur_instr->reg_1, cpu_read_reg(ctx->cur_instr->reg_2) +
+                                           static_cast<s8>(ctx->fetch_data));
+    return;
+  }
+
+  cpu_set_reg(ctx->cur_instr->reg_1, ctx->fetch_data);
 }
 
 void proc_jp(cpu_ctx *ctx) {
