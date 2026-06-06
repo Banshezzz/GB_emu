@@ -39,6 +39,10 @@ void cpu_init();
 
 bool cpu_step();
 
+void fetch_data();
+
+void cpu_set_reg(reg_type rt, u16 val);
+
 using IN_PROC = void (*)(cpu_ctx *);
 
 IN_PROC inst_get_processor(in_type type);
