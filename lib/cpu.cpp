@@ -36,8 +36,8 @@ bool cpu_step() {
     // }
 
     std::cout << std::format(
-        "{:04X}: {:<7s} ({:02X} {:02X} {:02X}) | A: {:02X} F: {:02X} B: {:02X} "
-        "C: {:02X} D: {:02X} E: {:02X} H: {:02X} L: {:02X} "
+        "{:04X}: {:<7s} ({:02X} {:02X} {:02X}) | AF: {:02X}{:02X} BC: "
+        "{:02X}{:02X} DE: {:02X}{:02X} HL: {:02X}{:02X} "
         "|\n",
         ctx.cpu_regs.pc - 1, inst_name(ctx.cur_instr->type), ctx.cur_opcode,
         bus_read(ctx.cpu_regs.pc), bus_read(ctx.cpu_regs.pc + 1),
@@ -50,3 +50,7 @@ bool cpu_step() {
 
   return true;
 }
+
+u8 cpu_read_ie_reg() { return ctx.ie_register; };
+
+void cpu_set_ie_reg(u8 val) { ctx.ie_register = val; };

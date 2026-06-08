@@ -3,6 +3,8 @@
 
 extern cpu_ctx ctx;
 
+cpu_register *cpu_get_reg() { return &ctx.cpu_regs; }
+
 u16 cpu_read_reg(reg_type rt) {
   switch (rt) {
   case reg_type::RT_A:

@@ -97,6 +97,8 @@ void fetch_data() {
   case addr_mode::AM_A8_R: {
     ctx.mem_dest = bus_read(ctx.cpu_regs.pc) | 0xFF00;
     emu_cycle(1);
+    ctx.fetch_data = cpu_read_reg(ctx.cur_instr->reg_2);
+    emu_cycle(1);
 
     ctx.dest_is_mem = true;
     ctx.cpu_regs.pc++;
