@@ -31,9 +31,8 @@ struct cpu_ctx {
   bool halted;
   bool stepping;
   bool int_master_enabled;
+  u8 ie_register;
 };
-
-u16 cpu_read_reg(reg_type rt);
 
 void cpu_init();
 
@@ -41,7 +40,15 @@ bool cpu_step();
 
 void fetch_data();
 
+cpu_register *cpu_get_reg();
+
+u16 cpu_read_reg(reg_type rt);
+
+u8 cpu_read_ie_reg();
+
 void cpu_set_reg(reg_type rt, u16 val);
+
+void cpu_set_ie_reg(u8 val);
 
 using IN_PROC = void (*)(cpu_ctx *);
 
