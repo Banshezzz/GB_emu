@@ -35,22 +35,49 @@ bool cpu_step() {
     //   exit(-7);
     // }
 
+    std::string flags =
+        std::format("{}{}{}{}", ctx.cpu_regs.f & (1 << 7) ? 'Z' : '-',
+                    ctx.cpu_regs.f & (1 << 6) ? 'N' : '-',
+                    ctx.cpu_regs.f & (1 << 5) ? 'H' : '-',
+                    ctx.cpu_regs.f & (1 << 4) ? 'C' : '-');
+
     std::cout << std::format(
-        "{:04X}: {:<7s} ({:02X} {:02X} {:02X}) | AF: {:02X}{:02X} BC: "
-        "{:02X}{:02X} DE: {:02X}{:02X} HL: {:02X}{:02X} "
+        "{:08X} - {:04X}: {:<7s} ({:02X} {:02X} {:02X}) | A: {:02X} F: {} "
+        "BC: "
+        "{:02X}{:02X} DE: {:02X}{:02X} HL: {:02X}{:02X} | SP: {:02X} "
         "|\n",
-        ctx.cpu_regs.pc - 1, inst_name(ctx.cur_instr->type), ctx.cur_opcode,
+        emu_get_context()->ticks, ctx.cpu_regs.pc - 1,
+        inst_name(ctx.cur_instr->type), ctx.cur_opcode,
         bus_read(ctx.cpu_regs.pc), bus_read(ctx.cpu_regs.pc + 1),
-        ctx.cpu_regs.a, ctx.cpu_regs.f, ctx.cpu_regs.b, ctx.cpu_regs.c,
-        ctx.cpu_regs.d, ctx.cpu_regs.e, ctx.cpu_regs.h, ctx.cpu_regs.l);
+        ctx.cpu_regs.a, flags, ctx.cpu_regs.b, ctx.cpu_regs.c, ctx.cpu_regs.d,
+        ctx.cpu_regs.e, ctx.cpu_regs.h, ctx.cpu_regs.l, ctx.cpu_regs.sp);
 
     fetch_data();
     execute();
+    ctx.dest_is_mem = false;
+  } else {
+    emu_cycle(1);
+
+    if (ctx.int_flags)
+      ctx.halted = false;
+  }
+
+  if (ctx.int_master_enabled) {
+    // cpu_handle_interrupts(&ctx);
+    ctx.enabling_ime = false;
+  }
+
+  if (ctx.enabling_ime) {
+    ctx.int_master_enabled = false;
   }
 
   return true;
 }
 
+u8 cpu_get_int_flags() { return ctx.int_flags; };
+
 u8 cpu_read_ie_reg() { return ctx.ie_register; };
+
+void cpu_set_int_flag(u8 val) { ctx.int_flags = val; };
 
 void cpu_set_ie_reg(u8 val) { ctx.ie_register = val; };

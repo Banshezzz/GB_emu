@@ -1,12 +1,13 @@
+#include <array>
 #include <format>
 #include <iostream>
 
 #include <common.hpp>
 #include <ram.hpp>
 
-typedef struct ram_ctx {
-  u8 wram[0x2000];
-  u8 hram[0x7F];
+struct ram_ctx {
+  std::array<u8, 0x2000> wram;
+  std::array<u8, 0x7F> hram;
 };
 
 static ram_ctx ctx;
