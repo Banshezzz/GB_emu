@@ -32,7 +32,8 @@ u8 bus_read(u16 address) {
   } else if (address < 0xA000) {
     // Video RAM
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    no_impl();
+    // no_impl();
+    return 0;
   } else if (address < 0xC000) {
     // External catridge RAM
     value = cart_read(address);
@@ -45,18 +46,21 @@ u8 bus_read(u16 address) {
   } else if (address < 0xFEA0) {
     // OAM
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    no_impl();
+    // no_impl();
+    return 0;
   } else if (address < 0xFF00) {
     // Not usable, prohibited by Nin
     value = 0;
   } else if (address < 0xFF80) {
     // I/O Registers
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    no_impl();
+    // no_impl();
+    return 0;
   } else if (address < 0xFFFF) {
     // High RAM (HRAM)
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    no_impl();
+    // no_impl();
+    return 0;
   } else if (address == 0xFFFF) {
     // Interrupt Enable register (IE)
     value = cpu_read_ie_reg();
@@ -79,7 +83,7 @@ void bus_write(u16 address, u8 value) {
   } else if (address < 0xA000) {
     // Video RAM
     std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    no_impl();
+    // no_impl();
   } else if (address < 0xC000) {
     // External catridge RAM
     cart_write(address, value);
@@ -91,7 +95,7 @@ void bus_write(u16 address, u8 value) {
   } else if (address < 0xFEA0) {
     // OAM
     std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    no_impl();
+    // no_impl();
   } else if (address < 0xFF00) {
     // Not usable, prohibited by Nin
   } else if (address < 0xFF80) {
@@ -101,7 +105,7 @@ void bus_write(u16 address, u8 value) {
   } else if (address < 0xFFFF) {
     // High RAM (HRAM)
     std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    no_impl();
+    // no_impl();
   } else if (address == 0xFFFF) {
     // Interrupt Enable register (IE)
     cpu_set_ie_reg(value);

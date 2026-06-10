@@ -12,18 +12,21 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
-template <typename T, typename U> inline bool BIT(T a, U n) {
-  return (a & (1 << n)) ? 1 : 0;
+// Test bit
+template <typename T, typename U> constexpr bool BIT(T m, U n) {
+  return (m & (T(1) << n)) != 0;
 }
 
-template <typename T, typename U> inline void BIT_SET(T a, U n, T on) {
+// Set specific bit for register F
+template <typename T, typename U, typename V>
+inline void BIT_SET(T &reg_f, U bit, V on) {
   if (on)
-    (a) |= (1 << n);
+    (reg_f) |= (1 << bit);
   else
-    (a) &= ~(1 << n);
+    (reg_f) &= ~(1 << bit);
 }
 
-template <typename T> inline bool BETWEEN(T a, T b, T c) {
+template <typename T> constexpr bool BETWEEN(T a, T b, T c) {
   return (a >= b) && (a <= c);
 }
 
