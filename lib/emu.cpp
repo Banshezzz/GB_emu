@@ -1,10 +1,15 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
+#include <chrono>
+#include <format>
+#include <iostream>
+#include <thread>
+
 #include <cart.hpp>
 #include <cpu.hpp>
 #include <emu.hpp>
-#include <iostream>
 #include <stdio.h>
+#include <ui.hpp>
 
 /*
   Emu components:
@@ -21,44 +26,57 @@ static emu_context ctx;
 
 emu_context *emu_get_context() { return &ctx; }
 
-void delay(u32 ms) { SDL_Delay(ms); }
-
-int emu_run(int argc, char **argv) {
-  if (argc < 2) {
-    printf("Usage: emu <rom_file>\n");
-    return -1;
-  }
-
-  if (!cart_load(argv[1])) {
-    printf("Failed to load ROM file: %s\n", argv[1]);
-    return -2;
-  }
-
-  printf("Cart loaded..\n");
-
-  SDL_Init(SDL_INIT_VIDEO);
-  printf("SDL INIT\n");
-  TTF_Init();
-  printf("TTF INIT\n");
-
+void cpu_run(std::stop_token st) {
   cpu_init();
 
   ctx.running = true;
   ctx.paused = false;
   ctx.ticks = 0;
 
-  while (ctx.running) {
+  while (ctx.running && !st.stop_requested()) {
     if (ctx.paused) {
-      delay(10);
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
       continue;
     }
 
     if (!cpu_step()) {
-      printf("CPU Stopped\n");
-      return -3;
+      std::cerr << "CPU Stopped\n";
+      ctx.running = false;
+      break;
     }
 
-    ctx.ticks++;
+    ++ctx.ticks;
+  }
+}
+
+int emu_run(int argc, char **argv) {
+  if (argc < 2) {
+    std::cout << "Usage: emu <rom_file>\n";
+    return -1;
+  }
+
+  if (!cart_load(argv[1])) {
+    std::cout << std::format("Failed to load ROM file: {}\n", argv[1]);
+    return -2;
+  }
+
+  std::cout << "Cart loaded..\n";
+
+  ui_init();
+
+  try {
+    std::jthread cpu_thread(cpu_run);
+
+    while (!ctx.die) {
+      ui_handle_events();
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+
+    ctx.running = false;
+  } catch (const std::system_error &e) {
+    std::cerr << "FAILED TO START MAIN CPU THREAD!\n";
+    std::cerr << e.what() << '\n';
+    return -3;
   }
 
   return 0;

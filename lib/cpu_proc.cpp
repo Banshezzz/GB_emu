@@ -200,7 +200,7 @@ static void proc_rra(cpu_ctx *ctx) {
   cpu_set_flags(ctx, 0, 0, 0, old_bit_0);
 }
 
-static void proc_di(cpu_ctx *ctx) { ctx->int_master_enabled = false; }
+static void proc_di(cpu_ctx *ctx) { ctx->ime = false; }
 
 static void proc_ei(cpu_ctx *ctx) { ctx->enabling_ime = true; }
 
@@ -277,7 +277,7 @@ static void proc_ret(cpu_ctx *ctx) {
 }
 
 static void proc_reti(cpu_ctx *ctx) {
-  ctx->int_master_enabled = true;
+  ctx->ime = true;
   proc_ret(ctx);
 }
 
