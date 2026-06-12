@@ -8,11 +8,11 @@ void int_handle(cpu_ctx *ctx, u16 address) {
 }
 
 bool int_check(cpu_ctx *ctx, u16 address, interrupt_type it) {
-  if (ctx->int_flags & it && ctx->ie_register & it) {
+  if ((ctx->int_flags & ctx->ie_register) & it) {
     int_handle(ctx, address);
     ctx->int_flags &= ~it;
-    ctx->halted = false;
-    ctx->int_master_enabled = false;
+    ctx->enabling_ime = false;
+    ctx->ime = false;
 
     return true;
   }

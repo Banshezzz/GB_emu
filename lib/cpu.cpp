@@ -5,6 +5,7 @@
 #include <cpu.hpp>
 #include <emu.hpp>
 #include <instruction.hpp>
+#include <interrupts.hpp>
 
 cpu_ctx ctx{};
 
@@ -57,19 +58,16 @@ bool cpu_step() {
     ctx.dest_is_mem = false;
   } else {
     emu_cycle(1);
-
-    if (ctx.int_flags)
+    // HALT will wait until (IE & IF) != 0
+    if (ctx.int_flags & ctx.ie_register)
       ctx.halted = false;
   }
 
-  if (ctx.int_master_enabled) {
-    // cpu_handle_interrupts(&ctx);
-    ctx.enabling_ime = false;
-  }
+  if (ctx.ime && (ctx.int_flags & ctx.ie_register))
+    cpu_handle_interrupts(&ctx);
 
-  if (ctx.enabling_ime) {
-    ctx.int_master_enabled = false;
-  }
+  if (ctx.enabling_ime)
+    ctx.ime = true;
 
   return true;
 }

@@ -30,11 +30,15 @@ struct cpu_ctx {
 
   bool halted;
   bool stepping;
-  bool int_master_enabled;
+
+  // --- IE --- //
+  bool ime;
+  // Used to stimulate ime delaying to match real iem timing
   bool enabling_ime;
 
-  u8 ie_register;
   u8 int_flags;
+  u8 ie_register;
+  // ---    --- //
 };
 
 void cpu_init();
