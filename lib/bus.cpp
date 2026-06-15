@@ -5,6 +5,7 @@
 #include <cart.hpp>
 #include <common.hpp>
 #include <cpu.hpp>
+#include <io.hpp>
 #include <ram.hpp>
 
 // 0000 - 3FFF:	16 KiB ROM bank 00	From cartridge, usually a fixed bank
@@ -30,13 +31,13 @@ u8 bus_read(u16 address) {
     // ROM data
     value = cart_read(address);
   } else if (address < 0xA000) {
-    // Video RAM
+    // Video RAM (VRAM)
+    value = vram_read(address);
+  } else if (address < 0xC000) {
+    // External catridge RAM (ERAM)
+    // value = cart_read(address);
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
     // no_impl();
-    return 0;
-  } else if (address < 0xC000) {
-    // External catridge RAM
-    value = cart_read(address);
   } else if (address < 0xE000) {
     // Working RAM (WRAM)
     value = wram_read(address);
@@ -53,14 +54,12 @@ u8 bus_read(u16 address) {
     value = 0;
   } else if (address < 0xFF80) {
     // I/O Registers
-    std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    // no_impl();
-    return 0;
+    if (address == 0xFF44)
+      return 0x90;
+    value = io_read(address);
   } else if (address < 0xFFFF) {
     // High RAM (HRAM)
-    std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    // no_impl();
-    return 0;
+    value = hram_read(address);
   } else if (address == 0xFFFF) {
     // Interrupt Enable register (IE)
     value = cpu_read_ie_reg();
@@ -82,8 +81,7 @@ void bus_write(u16 address, u8 value) {
     cart_write(address, value);
   } else if (address < 0xA000) {
     // Video RAM
-    std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    // no_impl();
+    vram_write(address, value);
   } else if (address < 0xC000) {
     // External catridge RAM
     cart_write(address, value);
@@ -100,12 +98,10 @@ void bus_write(u16 address, u8 value) {
     // Not usable, prohibited by Nin
   } else if (address < 0xFF80) {
     // I/O Registers
-    std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    // no_impl();
+    io_write(address, value);
   } else if (address < 0xFFFF) {
     // High RAM (HRAM)
-    std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    // no_impl();
+    hram_write(address, value);
   } else if (address == 0xFFFF) {
     // Interrupt Enable register (IE)
     cpu_set_ie_reg(value);

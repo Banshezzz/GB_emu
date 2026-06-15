@@ -287,18 +287,20 @@ static void proc_pop(cpu_ctx *ctx) {
   u16 hi = stack_pop();
   emu_cycle(1);
 
-  cpu_set_reg(ctx->cur_instr->reg_1, ((hi << 8) | lo));
-
-  if (ctx->cur_instr->reg_1 == reg_type::RT_AF)
+  if (ctx->cur_instr->reg_1 == reg_type::RT_AF) {
     cpu_set_reg(ctx->cur_instr->reg_1, ((hi << 8) | lo) & 0xFFF0);
+    cpu_set_flags(ctx, !!(lo & 0x80), !!(lo & 0x40), !!(lo & 0x20),
+                  !!(lo & 0x10));
+  } else
+    cpu_set_reg(ctx->cur_instr->reg_1, ((hi << 8) | lo));
 }
 
 static void proc_push(cpu_ctx *ctx) {
-  u16 hi = bus_read(cpu_read_reg(ctx->cur_instr->reg_1) >> 8);
+  u16 hi = cpu_read_reg(ctx->cur_instr->reg_1) >> 8;
   emu_cycle(1);
   stack_push(hi);
 
-  u16 lo = bus_read(cpu_read_reg(ctx->cur_instr->reg_1));
+  u16 lo = cpu_read_reg(ctx->cur_instr->reg_1);
   emu_cycle(1);
   stack_push(lo);
 
@@ -341,9 +343,9 @@ static void proc_inc(cpu_ctx *ctx) {
     cpu_set_reg(ctx->cur_instr->reg_1, value);
 
   // Set flag
-  if (ctx->cur_opcode & 0x3 != 0x3) {
-    cpu_set_flags(ctx, value == 0, 0, (value & 0xF) + 1 > 0xF, -1);
-  }
+  if ((ctx->cur_opcode & 0x3) != 0x3)
+    cpu_set_flags(ctx, (value & 0xFF) == 0, 0, ((value - 1) & 0xF) + 1 > 0xF,
+                  -1);
 }
 
 static void proc_dec(cpu_ctx *ctx) {
@@ -356,13 +358,13 @@ static void proc_dec(cpu_ctx *ctx) {
   if (ctx->cur_instr->reg_1 == reg_type::RT_HL && ctx->dest_is_mem) {
     value = bus_read(cpu_read_reg(ctx->cur_instr->reg_1)) - 1;
     bus_write(cpu_read_reg(ctx->cur_instr->reg_1), value);
+    ctx->cpu_regs.pc--;
   } else
     cpu_set_reg(ctx->cur_instr->reg_1, value);
 
   // Set flag
-  if (ctx->cur_opcode & 0xB != 0xB) {
-    cpu_set_flags(ctx, value == 0, 1, (value & 0xF) - 1 < 0, -1);
-  }
+  if ((ctx->cur_opcode & 0xB) != 0xB)
+    cpu_set_flags(ctx, (value & 0xFF) == 0, 1, ((value + 1) & 0xF) == 0, -1);
 }
 
 static void proc_add(cpu_ctx *ctx) {
@@ -371,9 +373,7 @@ static void proc_add(cpu_ctx *ctx) {
   int h =
       (cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) + (ctx->fetch_data & 0xF) >
       0xF;
-  int c = static_cast<u16>(cpu_read_reg(ctx->cur_instr->reg_1)) +
-              static_cast<u16>(ctx->fetch_data) >
-          0xFF;
+  int c = value > 0xFF;
 
   if (is_16_bit(ctx->cur_instr->reg_1)) {
     emu_cycle(1);
@@ -382,13 +382,11 @@ static void proc_add(cpu_ctx *ctx) {
       value = cpu_read_reg(ctx->cur_instr->reg_1) +
               static_cast<s8>(ctx->fetch_data);
     } else {
-      int z = -1;
-      int h = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xFFF) +
-                  (ctx->fetch_data & 0xFFF) >
-              0xFFF;
-      int c = static_cast<u32>(cpu_read_reg(ctx->cur_instr->reg_1)) +
-                  static_cast<u32>(ctx->fetch_data) >
-              0xFFFF;
+      z = -1;
+      h = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xFFF) +
+              (ctx->fetch_data & 0xFFF) >
+          0xFFF;
+      c = value > 0xFFFF;
     }
   }
 
@@ -409,14 +407,16 @@ static void proc_adc(cpu_ctx *ctx) {
 
 static void proc_sub(cpu_ctx *ctx) {
   u8 value =
-      cpu_read_reg(ctx->cur_instr->reg_1) - static_cast<u8>(ctx->fetch_data);
+      cpu_read_reg(ctx->cur_instr->reg_1) - static_cast<s8>(ctx->fetch_data);
   int z = value == 0;
-  int h =
-      (cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) - (ctx->fetch_data & 0xF) < 0;
-  int c = cpu_read_reg(ctx->cur_instr->reg_1) + ctx->fetch_data < 0;
+  int h = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) < (value & 0xF);
+  int c = cpu_read_reg(ctx->cur_instr->reg_1) < value;
 
   cpu_set_reg(ctx->cur_instr->reg_1, value);
-  cpu_set_flags(ctx, z, 1, h, c);
+  if (ctx->cur_instr->reg_2 == reg_type::RT_A)
+    cpu_set_flags(ctx, 1, 1, 0, 0);
+  else
+    cpu_set_flags(ctx, z, 1, h, c);
 }
 
 static void proc_sbc(cpu_ctx *ctx) {
@@ -439,15 +439,15 @@ static void proc_daa(cpu_ctx *ctx) {
   u8 u = 0;
   int fc = 0;
 
-  if (CPU_FLAG_H || (!CPU_FLAG_N && (ctx->cpu_regs.a & 0xF) > 9))
+  if (CPU_FLAG_H(ctx) || (!CPU_FLAG_N(ctx) && (ctx->cpu_regs.a & 0xF) > 9))
     u = 6;
 
-  if (CPU_FLAG_C || (!CPU_FLAG_N && ctx->cpu_regs.a > 0x99)) {
+  if (CPU_FLAG_C(ctx) || (!CPU_FLAG_N(ctx) && ctx->cpu_regs.a > 0x99)) {
     u |= 0x60;
     fc = 1;
   }
 
-  ctx->cpu_regs.a += CPU_FLAG_N ? -u : u;
+  ctx->cpu_regs.a += CPU_FLAG_N(ctx) ? -u : u;
   cpu_set_flags(ctx, ctx->cpu_regs.a == 0, -1, 0, fc);
 }
 
@@ -474,6 +474,7 @@ static constexpr auto processors = [] {
   arr[static_cast<int>(in_type::IN_RLA)] = proc_rla;
   arr[static_cast<int>(in_type::IN_RRA)] = proc_rra;
   arr[static_cast<int>(in_type::IN_DI)] = proc_di;
+  arr[static_cast<int>(in_type::IN_EI)] = proc_ei;
   arr[static_cast<int>(in_type::IN_HALT)] = proc_halt;
   arr[static_cast<int>(in_type::IN_STOP)] = proc_stop;
   arr[static_cast<int>(in_type::IN_LD)] = proc_ld;

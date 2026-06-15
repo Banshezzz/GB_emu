@@ -192,4 +192,4 @@ u8 cart_read(u16 address) {
   return ctx.rom_data[address];
 }
 
-void cart_write(u16 address, u8 value) {};
+void cart_write(u16 address, u8 value) { no_impl(); };

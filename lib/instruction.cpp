@@ -1,8 +1,11 @@
 #include <array>
+#include <format>
 #include <memory>
 #include <string>
 
+#include <bus.hpp>
 #include <common.hpp>
+#include <cpu.hpp>
 #include <instruction.hpp>
 
 using namespace std::string_view_literals;
@@ -18,7 +21,7 @@ static constexpr auto instructions = [] {
   arr[0x03] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_BC};
   arr[0x04] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_B};
   arr[0x05] = {in_type::IN_DEC, addr_mode::AM_R, reg_type::RT_B};
-  arr[0x06] = {in_type::IN_LD};
+  arr[0x06] = {in_type::IN_LD, addr_mode::AM_R_D8, reg_type::RT_B};
   arr[0x07] = {in_type::IN_RLCA, addr_mode::AM_R_D8, reg_type::RT_B};
   arr[0x08] = {in_type::IN_LD, addr_mode::AM_A16_R, reg_type::RT_NONE,
                reg_type::RT_SP};
@@ -65,7 +68,7 @@ static constexpr auto instructions = [] {
   arr[0x24] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_H};
   arr[0x25] = {in_type::IN_DEC, addr_mode::AM_R, reg_type::RT_H};
   arr[0x26] = {in_type::IN_LD, addr_mode::AM_R_D8, reg_type::RT_H};
-
+  arr[0x27] = {in_type::IN_DAA};
   arr[0x28] = {in_type::IN_JR, addr_mode::AM_D8, reg_type::RT_NONE,
                reg_type::RT_NONE, cond_type::CT_Z};
   arr[0x29] = {in_type::IN_ADD, addr_mode::AM_R_R, reg_type::RT_HL,
@@ -76,6 +79,7 @@ static constexpr auto instructions = [] {
   arr[0x2C] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_L};
   arr[0x2D] = {in_type::IN_DEC, addr_mode::AM_R, reg_type::RT_L};
   arr[0x2E] = {in_type::IN_LD, addr_mode::AM_R_D8, reg_type::RT_L};
+  arr[0x2F] = {in_type::IN_CPL};
 #pragma endregion
 
 #pragma region // 0x3X
@@ -88,6 +92,7 @@ static constexpr auto instructions = [] {
   arr[0x34] = {in_type::IN_INC, addr_mode::AM_MR, reg_type::RT_HL};
   arr[0x35] = {in_type::IN_DEC, addr_mode::AM_MR, reg_type::RT_HL};
   arr[0x36] = {in_type::IN_LD, addr_mode::AM_MR_D8, reg_type::RT_HL};
+  arr[0x37] = {in_type::IN_SCF};
   arr[0x38] = {in_type::IN_JR, addr_mode::AM_D8, reg_type::RT_NONE,
                reg_type::RT_NONE, cond_type::CT_C};
   arr[0x39] = {in_type::IN_ADD, addr_mode::AM_R_R, reg_type::RT_HL,
@@ -98,6 +103,7 @@ static constexpr auto instructions = [] {
   arr[0x3C] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_A};
   arr[0x3D] = {in_type::IN_DEC, addr_mode::AM_R, reg_type::RT_A};
   arr[0x3E] = {in_type::IN_LD, addr_mode::AM_R_D8, reg_type::RT_A};
+  arr[0x3F] = {in_type::IN_CCF};
 #pragma endregion
 
 #pragma region // 0x4X
@@ -439,7 +445,7 @@ static constexpr auto instructions = [] {
   arr[0xE7] = {in_type::IN_RST,   addr_mode::AM_IMP,  reg_type::RT_NONE,
                reg_type::RT_NONE, cond_type::CT_NONE, 0x20};
   arr[0xE8] = {in_type::IN_ADD, addr_mode::AM_R_D8, reg_type::RT_SP};
-  arr[0xE9] = {in_type::IN_JP, addr_mode::AM_MR, reg_type::RT_HL};
+  arr[0xE9] = {in_type::IN_JP, addr_mode::AM_R, reg_type::RT_HL};
   arr[0xEA] = {in_type::IN_LD, addr_mode::AM_A16_R, reg_type::RT_NONE,
                reg_type::RT_A};
   arr[0xEE] = {in_type::IN_XOR, addr_mode::AM_R_D8, reg_type::RT_A};
@@ -449,7 +455,7 @@ static constexpr auto instructions = [] {
 
 #pragma region // 0xFX
   arr[0xF0] = {in_type::IN_LDH, addr_mode::AM_R_A8, reg_type::RT_A};
-  arr[0xF1] = {in_type::IN_POP, addr_mode::AM_IMP, reg_type::RT_AF};
+  arr[0xF1] = {in_type::IN_POP, addr_mode::AM_R, reg_type::RT_AF};
   arr[0xF3] = {in_type::IN_DI};
   arr[0xF5] = {in_type::IN_PUSH, addr_mode::AM_R, reg_type::RT_AF};
   arr[0xF6] = {in_type::IN_OR, addr_mode::AM_R_D8, reg_type::RT_A};
@@ -480,10 +486,144 @@ static constexpr std::array inst_lookup{
     "IN_ERR"sv, "IN_RLC"sv,  "IN_RRC"sv, "IN_RL"sv,  "IN_RR"sv,  "IN_SLA"sv,
     "IN_SRA"sv, "IN_SWAP"sv, "IN_SRL"sv, "IN_BIT"sv, "IN_RES"sv, "IN_SET"sv};
 
+static constexpr std::array rt_lookup{"<NONE>", "A",  "F",  "B",  "C",
+                                      "D",      "E",  "H",  "L",  "AF",
+                                      "BC",     "DE", "HL", "SP", "PC"};
+
 const instruction *instruction_by_opcode(u8 opcode) {
   return &instructions[opcode];
 };
 
 std::string_view inst_name(in_type t) {
   return inst_lookup[static_cast<int>(t)];
+}
+
+void inst_to_str(cpu_ctx *ctx, std::string &str) {
+  const instruction *inst = ctx->cur_instr;
+  str = std::format("{} ", inst_name(inst->type));
+
+  switch (inst->mode) {
+  case addr_mode::AM_IMP:
+    return;
+
+  case addr_mode::AM_R_D16:
+  case addr_mode::AM_R_A16: {
+    str =
+        std::format("{} {},${:04X}", inst_name(inst->type),
+                    rt_lookup[static_cast<int>(inst->reg_1)], ctx->fetch_data);
+    return;
+  }
+
+  case addr_mode::AM_R: {
+    str = std::format("{} {}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)]);
+    return;
+  }
+
+  case addr_mode::AM_R_R: {
+    str = std::format("{} {},{}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_MR_R: {
+    str = std::format("{} ({}),{}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_MR: {
+    str = std::format("{} ({})", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)]);
+    return;
+  }
+
+  case addr_mode::AM_R_MR: {
+    str = std::format("{} {},({})", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_R_D8:
+  case addr_mode::AM_R_A8: {
+    str = std::format("{} {},${:02X}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      ctx->fetch_data & 0xFF);
+    return;
+  }
+
+  case addr_mode::AM_R_HLI: {
+    str = std::format("{} {},({}+)", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_R_HLD: {
+    str = std::format("{} {},({}-)", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_HLI_R: {
+    str = std::format("{} ({}+),{}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_HLD_R: {
+    str = std::format("{} ({}-),{}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_A8_R: {
+    str = std::format("{} ${:02X},{}", inst_name(inst->type),
+                      bus_read(ctx->cpu_regs.pc - 1),
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  case addr_mode::AM_HL_SPR: {
+    str = std::format("{} ({}),SP+{}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      ctx->fetch_data & 0xFF);
+    return;
+  }
+
+  case addr_mode::AM_D8: {
+    str = std::format("{} ${:02X}", inst_name(inst->type),
+                      ctx->fetch_data & 0xFF);
+    return;
+  }
+
+  case addr_mode::AM_D16: {
+    str = std::format("{} ${:04X}", inst_name(inst->type), ctx->fetch_data);
+    return;
+  }
+
+  case addr_mode::AM_MR_D8: {
+    str = std::format("{} ({}),${:02X}", inst_name(inst->type),
+                      rt_lookup[static_cast<int>(inst->reg_1)],
+                      ctx->fetch_data & 0xFF);
+    return;
+  }
+
+  case addr_mode::AM_A16_R: {
+    str = std::format("{} (${:04X}),{}", inst_name(inst->type), ctx->fetch_data,
+                      rt_lookup[static_cast<int>(inst->reg_2)]);
+    return;
+  }
+
+  default: {
+    std::cerr << std::format("INVALID AM: {}\n", static_cast<int>(inst->mode));
+    no_impl();
+  }
+  }
 }

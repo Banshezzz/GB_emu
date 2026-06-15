@@ -1,8 +1,11 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include <common.hpp>
+
+struct cpu_ctx; // Forward declaration
 
 enum class addr_mode {
   AM_IMP,
@@ -113,3 +116,5 @@ struct instruction {
 const instruction *instruction_by_opcode(u8 opcode);
 
 std::string_view inst_name(in_type t);
+
+void inst_to_str(cpu_ctx *ctx, std::string &str);

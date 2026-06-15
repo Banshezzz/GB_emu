@@ -3,6 +3,7 @@
 
 #include <bus.hpp>
 #include <cpu.hpp>
+#include <dbg.hpp>
 #include <emu.hpp>
 #include <instruction.hpp>
 #include <interrupts.hpp>
@@ -11,7 +12,19 @@ cpu_ctx ctx{};
 
 void cpu_init() {
   ctx.cpu_regs.pc = 0x100;
+  ctx.cpu_regs.sp = 0xFFFE;
   ctx.cpu_regs.a = 0x01;
+  ctx.cpu_regs.f = 0xB0;
+  ctx.cpu_regs.b = 0x00;
+  ctx.cpu_regs.c = 0x13;
+  ctx.cpu_regs.d = 0x00;
+  ctx.cpu_regs.e = 0xd8;
+  ctx.cpu_regs.h = 0x01;
+  ctx.cpu_regs.l = 0x4d;
+  ctx.ie_register = 0;
+  ctx.int_flags = 0;
+  ctx.ime = false;
+  ctx.enabling_ime = false;
 }
 
 static void fetch_instruction() {
@@ -28,13 +41,19 @@ static void execute() {
 };
 
 bool cpu_step() {
+  // if (emu_get_context()->ticks > 200000)
+  //   exit(-2);
   if (!ctx.halted) {
-    fetch_instruction();
+    u16 pc = ctx.cpu_regs.pc;
+    u16 old_h = ctx.cpu_regs.h;
+    u16 old_l = ctx.cpu_regs.l;
 
-    // if (ctx.cur_instr == NULL) {
-    //   std::cout << std::format("UNKOWN OPCODE: {:02X}", ctx.cur_opcode);
-    //   exit(-7);
-    // }
+    fetch_instruction();
+    emu_cycle(1);
+    fetch_data();
+
+    std::string inst;
+    inst_to_str(&ctx, inst);
 
     std::string flags =
         std::format("{}{}{}{}", ctx.cpu_regs.f & (1 << 7) ? 'Z' : '-',
@@ -42,20 +61,27 @@ bool cpu_step() {
                     ctx.cpu_regs.f & (1 << 5) ? 'H' : '-',
                     ctx.cpu_regs.f & (1 << 4) ? 'C' : '-');
 
-    std::cout << std::format(
-        "{:08X} - {:04X}: {:<7s} ({:02X} {:02X} {:02X}) | A: {:02X} F: {} "
+    log_file << std::format(
+        "{:08X} - {:04X}: {:<12s} ({:02X} {:02X} {:02X}) | A: {:02X} F: {} "
         "BC: "
         "{:02X}{:02X} DE: {:02X}{:02X} HL: {:02X}{:02X} | SP: {:02X} "
         "|\n",
-        emu_get_context()->ticks, ctx.cpu_regs.pc - 1,
-        inst_name(ctx.cur_instr->type), ctx.cur_opcode,
-        bus_read(ctx.cpu_regs.pc), bus_read(ctx.cpu_regs.pc + 1),
-        ctx.cpu_regs.a, flags, ctx.cpu_regs.b, ctx.cpu_regs.c, ctx.cpu_regs.d,
-        ctx.cpu_regs.e, ctx.cpu_regs.h, ctx.cpu_regs.l, ctx.cpu_regs.sp);
+        emu_get_context()->ticks, pc, inst, ctx.cur_opcode, bus_read(pc + 1),
+        bus_read(pc + 2), ctx.cpu_regs.a, flags, ctx.cpu_regs.b, ctx.cpu_regs.c,
+        ctx.cpu_regs.d, ctx.cpu_regs.e, old_h, old_l, ctx.cpu_regs.sp);
 
-    fetch_data();
+    // GameBoy doctor test log
+    log_file_test << std::format(
+        "A:{:02X} F:{:02X} B:{:02X} C:{:02X} D:{:02X} "
+        "E:{:02X} H:{:02X} L:{:02X} SP:{:04X} "
+        "PC:{:04X} PCMEM:{:02X},{:02X},{:02X},{:02X}\n",
+        ctx.cpu_regs.a, ctx.cpu_regs.f, ctx.cpu_regs.b, ctx.cpu_regs.c,
+        ctx.cpu_regs.d, ctx.cpu_regs.e, old_h, old_l, ctx.cpu_regs.sp, pc,
+        ctx.cur_opcode, bus_read(pc + 1), bus_read(pc + 2), bus_read(pc + 3));
+
+    dbg_update();
+    dbg_print();
     execute();
-    ctx.dest_is_mem = false;
   } else {
     emu_cycle(1);
     // HALT will wait until (IE & IF) != 0
