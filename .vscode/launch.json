@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/gbemu/gbemu.exe",
-      "args": ["./ROMs/Kirby's Dream Land 2 (USA, Europe) (SGB Enhanced).gb"],
+      "args": ["./ROMs/individual/01-special.gb"],
       "cwd": "${workspaceFolder}",
       "MIMode": "gdb",
       "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",

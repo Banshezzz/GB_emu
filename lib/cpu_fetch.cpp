@@ -79,10 +79,10 @@ void fetch_data() {
   }
   case addr_mode::AM_HLD_R: {
     ctx.fetch_data = cpu_read_reg(ctx.cur_instr->reg_2);
-    cpu_set_reg(reg_type::RT_HL, cpu_read_reg(reg_type::RT_HL) - 1);
-
     ctx.mem_dest = cpu_read_reg(ctx.cur_instr->reg_1);
     ctx.dest_is_mem = true;
+
+    cpu_set_reg(reg_type::RT_HL, cpu_read_reg(reg_type::RT_HL) - 1);
     return;
   }
   case addr_mode::AM_R_A8: {
@@ -145,6 +145,7 @@ void fetch_data() {
   }
   case addr_mode::AM_MR: {
     ctx.mem_dest = bus_read(ctx.cpu_regs.pc);
+    ctx.dest_is_mem = true;
     emu_cycle(1);
     ctx.fetch_data = bus_read(cpu_read_reg(ctx.cur_instr->reg_1));
 

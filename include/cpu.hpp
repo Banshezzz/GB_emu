@@ -1,5 +1,6 @@
 #pragma once
 
+#include <fstream>
 #include <memory>
 
 #include <common.hpp>
@@ -76,3 +77,7 @@ inline bool CPU_FLAG_N(cpu_ctx *ctx) { return BIT(ctx->cpu_regs.f, 6); };
 inline bool CPU_FLAG_H(cpu_ctx *ctx) { return BIT(ctx->cpu_regs.f, 5); };
 
 inline bool CPU_FLAG_C(cpu_ctx *ctx) { return BIT(ctx->cpu_regs.f, 4); };
+
+inline std::ofstream log_file("cpu.log");
+
+inline std::ofstream log_file_test("cpu_test.log");
