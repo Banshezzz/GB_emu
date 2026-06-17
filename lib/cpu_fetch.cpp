@@ -149,7 +149,6 @@ void fetch_data() {
     emu_cycle(1);
     ctx.fetch_data = bus_read(cpu_read_reg(ctx.cur_instr->reg_1));
 
-    ctx.cpu_regs.pc++;
     return;
   }
   case addr_mode::AM_R_A16: {

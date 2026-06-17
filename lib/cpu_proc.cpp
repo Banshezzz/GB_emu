@@ -86,7 +86,7 @@ static void proc_cb(cpu_ctx *ctx) {
 
   switch (operate) {
   case 1: { // BIT
-    cpu_set_flags(ctx, BIT(reg_val, bit), 0, 1, -1);
+    cpu_set_flags(ctx, !BIT(reg_val, bit), 0, 1, -1);
     return;
   }
   case 2: { // RES
@@ -207,9 +207,11 @@ static void proc_ei(cpu_ctx *ctx) { ctx->enabling_ime = true; }
 static void proc_halt(cpu_ctx *ctx) { ctx->halted = true; }
 
 static void proc_stop(cpu_ctx *ctx) {
-  // Temporary implement for stop
-  std::cout << "STOPPING.....\n";
-  no_impl();
+  // // Temporary implement for stop
+  // std::cout << "STOPPING.....\n";
+  // no_impl();
+
+  ctx->halted = true;
 }
 
 static void proc_ld(cpu_ctx *ctx) {
@@ -325,8 +327,8 @@ static void proc_or(cpu_ctx *ctx) {
 static void proc_cp(cpu_ctx *ctx) {
   int val = ctx->cpu_regs.a - ctx->fetch_data;
   cpu_set_flags(ctx, val == 0, 1,
-                ((ctx->cpu_regs.a & 0xF) - (ctx->fetch_data & 0xF) < 0),
-                val < 0);
+                (ctx->cpu_regs.a & 0xF) < (ctx->fetch_data & 0xF),
+                ctx->cpu_regs.a < (val & 0xFF));
 }
 
 static void proc_inc(cpu_ctx *ctx) {
@@ -358,7 +360,6 @@ static void proc_dec(cpu_ctx *ctx) {
   if (ctx->cur_instr->reg_1 == reg_type::RT_HL && ctx->dest_is_mem) {
     value = bus_read(cpu_read_reg(ctx->cur_instr->reg_1)) - 1;
     bus_write(cpu_read_reg(ctx->cur_instr->reg_1), value);
-    ctx->cpu_regs.pc--;
   } else
     cpu_set_reg(ctx->cur_instr->reg_1, value);
 
@@ -378,15 +379,26 @@ static void proc_add(cpu_ctx *ctx) {
   if (is_16_bit(ctx->cur_instr->reg_1)) {
     emu_cycle(1);
     if (ctx->cur_instr->reg_1 == reg_type::RT_SP) {
-      z = 0;
+      // SP reg
       value = cpu_read_reg(ctx->cur_instr->reg_1) +
               static_cast<s8>(ctx->fetch_data);
+
+      z = 0;
+      log_file << std::format("SP: {:04X}, fetch data: {:04X}\n",
+                              cpu_read_reg(ctx->cur_instr->reg_1),
+                              ctx->fetch_data);
+      h = ((cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) +
+           (ctx->fetch_data & 0xF)) > 0xF;
+      c = ((cpu_read_reg(ctx->cur_instr->reg_1) & 0xFF) +
+           (ctx->fetch_data & 0xFF)) > 0xFF;
     } else {
       z = -1;
       h = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xFFF) +
               (ctx->fetch_data & 0xFFF) >
           0xFFF;
-      c = value > 0xFFFF;
+      c = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xFFFF) +
+              (ctx->fetch_data & 0xFFFF) >
+          0xFFFF;
     }
   }
 
@@ -426,8 +438,8 @@ static void proc_sbc(cpu_ctx *ctx) {
   int h = (cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) -
               (ctx->fetch_data & 0xF) - CPU_FLAG_C(ctx) <
           0;
-  int c = cpu_read_reg(ctx->cur_instr->reg_1) + ctx->fetch_data -
-              static_cast<u16>(CPU_FLAG_C(ctx)) <
+  int c = cpu_read_reg(ctx->cur_instr->reg_1) - (ctx->fetch_data & 0xFF) -
+              CPU_FLAG_C(ctx) <
           0;
 
   cpu_set_reg(ctx->cur_instr->reg_1,

@@ -22,7 +22,7 @@ static constexpr auto instructions = [] {
   arr[0x04] = {in_type::IN_INC, addr_mode::AM_R, reg_type::RT_B};
   arr[0x05] = {in_type::IN_DEC, addr_mode::AM_R, reg_type::RT_B};
   arr[0x06] = {in_type::IN_LD, addr_mode::AM_R_D8, reg_type::RT_B};
-  arr[0x07] = {in_type::IN_RLCA, addr_mode::AM_R_D8, reg_type::RT_B};
+  arr[0x07] = {in_type::IN_RLCA};
   arr[0x08] = {in_type::IN_LD, addr_mode::AM_A16_R, reg_type::RT_NONE,
                reg_type::RT_SP};
   arr[0x09] = {in_type::IN_ADD, addr_mode::AM_R_R, reg_type::RT_HL,
@@ -37,7 +37,7 @@ static constexpr auto instructions = [] {
 #pragma endregion
 
 #pragma region // 0x1X
-  arr[0x11] = {in_type::IN_STOP};
+  arr[0x10] = {in_type::IN_STOP, addr_mode::AM_D8};
   arr[0x11] = {in_type::IN_LD, addr_mode::AM_R_D16, reg_type::RT_DE};
   arr[0x12] = {in_type::IN_LD, addr_mode::AM_MR_R, reg_type::RT_DE,
                reg_type::RT_A};
@@ -440,6 +440,8 @@ static constexpr auto instructions = [] {
   arr[0xE0] = {in_type::IN_LDH, addr_mode::AM_A8_R, reg_type::RT_NONE,
                reg_type::RT_A};
   arr[0xE1] = {in_type::IN_POP, addr_mode::AM_IMP, reg_type::RT_HL};
+  arr[0xE2] = {in_type::IN_LDH, addr_mode::AM_MR_R, reg_type::RT_C,
+               reg_type::RT_A};
   arr[0xE5] = {in_type::IN_PUSH, addr_mode::AM_R, reg_type::RT_HL};
   arr[0xE6] = {in_type::IN_AND, addr_mode::AM_R_D8, reg_type::RT_A};
   arr[0xE7] = {in_type::IN_RST,   addr_mode::AM_IMP,  reg_type::RT_NONE,
@@ -449,13 +451,15 @@ static constexpr auto instructions = [] {
   arr[0xEA] = {in_type::IN_LD, addr_mode::AM_A16_R, reg_type::RT_NONE,
                reg_type::RT_A};
   arr[0xEE] = {in_type::IN_XOR, addr_mode::AM_R_D8, reg_type::RT_A};
-  arr[0xCF] = {in_type::IN_RST,   addr_mode::AM_IMP,  reg_type::RT_NONE,
+  arr[0xEF] = {in_type::IN_RST,   addr_mode::AM_IMP,  reg_type::RT_NONE,
                reg_type::RT_NONE, cond_type::CT_NONE, 0x28};
 #pragma endregion
 
 #pragma region // 0xFX
   arr[0xF0] = {in_type::IN_LDH, addr_mode::AM_R_A8, reg_type::RT_A};
   arr[0xF1] = {in_type::IN_POP, addr_mode::AM_R, reg_type::RT_AF};
+  arr[0xF2] = {in_type::IN_LDH, addr_mode::AM_R_MR, reg_type::RT_A,
+               reg_type::RT_C};
   arr[0xF3] = {in_type::IN_DI};
   arr[0xF5] = {in_type::IN_PUSH, addr_mode::AM_R, reg_type::RT_AF};
   arr[0xF6] = {in_type::IN_OR, addr_mode::AM_R_D8, reg_type::RT_A};
@@ -616,7 +620,7 @@ void inst_to_str(cpu_ctx *ctx, std::string &str) {
   }
 
   case addr_mode::AM_A16_R: {
-    str = std::format("{} (${:04X}),{}", inst_name(inst->type), ctx->fetch_data,
+    str = std::format("{} (${:04X}),{}", inst_name(inst->type), ctx->mem_dest,
                       rt_lookup[static_cast<int>(inst->reg_2)]);
     return;
   }
