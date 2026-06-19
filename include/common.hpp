@@ -26,7 +26,7 @@ inline void BIT_SET(T &reg_f, U bit, V on) {
     (reg_f) &= ~(1 << bit);
 }
 
-template <typename T> constexpr bool BETWEEN(T a, T b, T c) {
+template <typename T, typename U> constexpr bool BETWEEN(T a, U b, U c) {
   return (a >= b) && (a <= c);
 }
 

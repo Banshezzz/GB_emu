@@ -23,7 +23,8 @@ void dbg_print() {
       std::cout << "\nTEST PASSED!\n";
       exit(0);
     } else if (dbg_msg.find("Failed") != std::string::npos) {
-      std::cout << "\nTEST PASSED!\n";
+      std::cout << "\nTEST FAILED!\n";
+      log_file << dbg_msg;
       exit(-1);
     }
   }

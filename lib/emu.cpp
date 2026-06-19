@@ -9,6 +9,7 @@
 #include <cpu.hpp>
 #include <emu.hpp>
 #include <stdio.h>
+#include <timer.hpp>
 #include <ui.hpp>
 
 /*
@@ -22,11 +23,12 @@
 
 */
 
-static emu_context ctx;
+static emu_cxt ctx;
 
-emu_context *emu_get_context() { return &ctx; }
+emu_cxt *emu_get_context() { return &ctx; }
 
 void cpu_run(std::stop_token st) {
+  timer_init();
   cpu_init();
 
   ctx.running = true;
@@ -83,5 +85,10 @@ int emu_run(int argc, char **argv) {
 }
 
 void emu_cycle(int cpu_cycle) {
-  // TODO
+  int n = cpu_cycle * 4;
+
+  for (int i = 0; i < n; i++) {
+    ctx.ticks++;
+    timer_tick();
+  }
 }

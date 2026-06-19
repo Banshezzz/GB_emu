@@ -80,10 +80,10 @@ void bus_write(u16 address, u8 value) {
     // ROM data
     cart_write(address, value);
   } else if (address < 0xA000) {
-    // Video RAM
+    // Video RAM (VRAM)
     vram_write(address, value);
   } else if (address < 0xC000) {
-    // External catridge RAM
+    // External catridge RAM (ERAM)
     cart_write(address, value);
   } else if (address < 0xE000) {
     // Working RAM (WRAM)
@@ -108,7 +108,7 @@ void bus_write(u16 address, u8 value) {
   }
 }
 
-void bus_write_16(u16 address, u8 value) {
+void bus_write_16(u16 address, u16 value) {
   bus_write(address + 1, (value >> 8) & 0xFF);
   bus_write(address, value & 0xFF);
 }

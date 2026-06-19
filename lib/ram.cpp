@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include <common.hpp>
+#include <cpu.hpp>
 #include <ram.hpp>
 
 struct ram_ctx {
@@ -59,7 +60,7 @@ void vram_write(u16 address, u8 value) {
 
 void wram_write(u16 address, u8 value) {
   address -= 0xC000;
-  if (address >= 0x2000) {
+  if (address >= 0xCFFF) {
     std::cout << std::format("INVALID WRAM address: {:04X}\n",
                              address + 0xC000);
     exit(-1);
