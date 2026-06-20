@@ -1,6 +1,8 @@
 #include <common.hpp>
 #include <cpu.hpp>
+#include <dma.hpp>
 #include <io.hpp>
+#include <lcd.hpp>
 #include <timer.hpp>
 
 #include <array>
@@ -24,7 +26,11 @@ u8 io_read(u16 address) {
     return cpu_get_int_flags();
   }
 
-  std::cerr << std::format("UNSUPPORTED io_read({:04X})\n", address);
+  if (BETWEEN(address, 0xFF40, 0xFF4B)) {
+    return lcd_read(address);
+  }
+
+  log_file << std::format("UNSUPPORTED io_read({:04X})\n", address);
   return 0;
 }
 
@@ -49,5 +55,10 @@ void io_write(u16 address, u8 value) {
     return;
   }
 
-  std::cerr << std::format("UNSUPPORTED io_write({:04X})\n", address);
+  if (BETWEEN(address, 0xFF40, 0xFF4B)) {
+    lcd_write(address, value);
+    return;
+  }
+
+  log_file << std::format("UNSUPPORTED io_write({:04X})\n", address);
 }
