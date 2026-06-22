@@ -5,7 +5,9 @@
 #include <cart.hpp>
 #include <common.hpp>
 #include <cpu.hpp>
+#include <dma.hpp>
 #include <io.hpp>
+#include <ppu.hpp>
 #include <ram.hpp>
 
 // 0000 - 3FFF:	16 KiB ROM bank 00	From cartridge, usually a fixed bank
@@ -32,7 +34,7 @@ u8 bus_read(u16 address) {
     value = cart_read(address);
   } else if (address < 0xA000) {
     // Video RAM (VRAM)
-    value = vram_read(address);
+    value = ppu_vram_read(address);
   } else if (address < 0xC000) {
     // External catridge RAM (ERAM)
     // value = cart_read(address);
@@ -46,16 +48,14 @@ u8 bus_read(u16 address) {
     value = 0;
   } else if (address < 0xFEA0) {
     // OAM
-    std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    // no_impl();
-    return 0;
+    if (dma_transferring())
+      return 0xFF;
+    ppu_oam_read(address);
   } else if (address < 0xFF00) {
     // Not usable, prohibited by Nin
     value = 0;
   } else if (address < 0xFF80) {
     // I/O Registers
-    if (address == 0xFF44)
-      return 0x90;
     value = io_read(address);
   } else if (address < 0xFFFF) {
     // High RAM (HRAM)
@@ -81,7 +81,7 @@ void bus_write(u16 address, u8 value) {
     cart_write(address, value);
   } else if (address < 0xA000) {
     // Video RAM (VRAM)
-    vram_write(address, value);
+    ppu_vram_write(address, value);
   } else if (address < 0xC000) {
     // External catridge RAM (ERAM)
     cart_write(address, value);
@@ -92,8 +92,9 @@ void bus_write(u16 address, u8 value) {
     // Echo RAM, prohibited by Nin
   } else if (address < 0xFEA0) {
     // OAM
-    std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
-    // no_impl();
+    if (dma_transferring())
+      return;
+    ppu_oam_write(address, value);
   } else if (address < 0xFF00) {
     // Not usable, prohibited by Nin
   } else if (address < 0xFF80) {

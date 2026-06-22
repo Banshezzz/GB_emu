@@ -5,23 +5,109 @@
 #include <SDL2/SDL_events.h>
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_ttf.h>
+#include <SDL_rect.h>
+#include <bus.hpp>
 #include <format>
 #include <iostream>
+
+namespace {
+constexpr int SCALE = 3;
+constexpr int TILE_SIZE = 8;
+
+constexpr int LCD_WIDTH = 1024;
+constexpr int LCD_HEIGHT = 768;
+
+constexpr int DEBUG_TILES_X = 16;
+constexpr int DEBUG_TILES_Y = 32;
+
+constexpr int DEBUG_WIDTH = DEBUG_TILES_X * TILE_SIZE * SCALE;
+constexpr int DEBUG_HEIGHT = DEBUG_TILES_Y * TILE_SIZE * SCALE;
+
+constexpr int DEBUG_EXTRA_WIDTH = 16 * SCALE;
+constexpr int DEBUG_EXTRA_HEIGHT = 32 * SCALE;
+} // namespace
 
 SDL_Window *sdlWindow;
 SDL_Renderer *sdlRenderer;
 SDL_Texture *sdlTexture;
 SDL_Surface *screen;
 
+SDL_Window *sdlDebugWindow;
+SDL_Renderer *sdlDebugRenderer;
+SDL_Texture *sdlDebugTexture;
+SDL_Surface *debugScreen;
+
 void ui_init() {
   SDL_Init(SDL_INIT_VIDEO);
-  std::cout << std::format("SDL INIT\n");
+  std::cout << "SDL INIT\n";
   TTF_Init();
-  std::cout << std::format("TTF INIT\n");
+  std::cout << "TTF INIT\n";
 
-  SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, 0, &sdlWindow,
+  // Main emulator window
+  SDL_CreateWindowAndRenderer(LCD_WIDTH, LCD_HEIGHT, 0, &sdlWindow,
                               &sdlRenderer);
+  // Debug window
+  SDL_CreateWindowAndRenderer(DEBUG_WIDTH + DEBUG_EXTRA_WIDTH,
+                              DEBUG_HEIGHT + DEBUG_EXTRA_HEIGHT, 0,
+                              &sdlDebugWindow, &sdlDebugRenderer);
+
+  debugScreen = SDL_CreateRGBSurface(
+      0, DEBUG_WIDTH + DEBUG_EXTRA_WIDTH, DEBUG_HEIGHT + DEBUG_EXTRA_HEIGHT, 32,
+      0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+
+  sdlDebugTexture = SDL_CreateTexture(
+      sdlDebugRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+      DEBUG_WIDTH + DEBUG_EXTRA_WIDTH, DEBUG_HEIGHT + DEBUG_EXTRA_HEIGHT);
+
+  // Position the debug window to sit next to LCD window
+  int x, y;
+  SDL_GetWindowPosition(sdlWindow, &x, &y);
+  SDL_SetWindowPosition(sdlDebugWindow, x + LCD_WIDTH + 10, y);
 };
+
+void display_tile(SDL_Surface *surface, u16 startLocation, int y, int x) {
+  SDL_Rect rc;
+
+  for (int tileY = 0; tileY < 16; tileY += 2) {
+    u8 lo = bus_read(startLocation + tileY);
+    u8 hi = bus_read(startLocation + tileY + 1);
+
+    for (int bit = 7; bit >= 0; bit--) {
+      u8 color = ((!!(hi & (1 << bit)) << 1)) | !!(lo & (1 << bit));
+
+      rc.x = x + ((7 - bit) * SCALE);
+      rc.y = y + (tileY / 2 * SCALE);
+      rc.w = SCALE;
+      rc.h = SCALE;
+
+      SDL_FillRect(surface, &rc, tile_colors[color]);
+    }
+  }
+}
+
+void updateDebugWindow() {
+  // Make a gap between tiles to look more like grids
+  int gap = 1;
+  int cell_size = (TILE_SIZE * SCALE) + gap;
+
+  u16 address = 0x8000;
+  SDL_FillRect(debugScreen, NULL, 0xFF111111);
+
+  for (int y = 0; y < 24; y++) {
+    for (int x = 0; x < 16; x++) {
+      display_tile(debugScreen, address, y * cell_size, x * cell_size);
+      address += 16;
+    }
+  }
+
+  SDL_UpdateTexture(sdlDebugTexture, NULL, debugScreen->pixels,
+                    debugScreen->pitch);
+  SDL_RenderClear(sdlDebugRenderer);
+  SDL_RenderCopy(sdlDebugRenderer, sdlDebugTexture, NULL, NULL);
+  SDL_RenderPresent(sdlDebugRenderer);
+}
+
+void ui_update() { updateDebugWindow(); }
 
 void ui_handle_events() {
   SDL_Event e;
@@ -42,3 +128,5 @@ void ui_handle_events() {
 };
 
 void delay(u32 ms) { SDL_Delay(ms); }
+
+u32 get_ticks() { return SDL_GetTicks(); }

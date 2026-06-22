@@ -37,7 +37,7 @@ struct cpu_ctx {
   // Used to stimulate ime delaying to match real iem timing
   bool enabling_ime;
   // A flag just for logging gameboy doctor
-  bool starting_iterrupt;
+  // bool starting_iterrupt;
 
   u8 int_flags;
   u8 ie_register;

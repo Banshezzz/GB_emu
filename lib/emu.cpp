@@ -7,7 +7,9 @@
 
 #include <cart.hpp>
 #include <cpu.hpp>
+#include <dma.hpp>
 #include <emu.hpp>
+#include <ppu.hpp>
 #include <stdio.h>
 #include <timer.hpp>
 #include <ui.hpp>
@@ -30,6 +32,7 @@ emu_cxt *emu_get_context() { return &ctx; }
 void cpu_run(std::stop_token st) {
   timer_init();
   cpu_init();
+  ppu_init();
 
   ctx.running = true;
   ctx.paused = false;
@@ -65,13 +68,18 @@ int emu_run(int argc, char **argv) {
   std::cout << "Cart loaded..\n";
 
   ui_init();
+  u32 prev_frame = 0;
 
   try {
     std::jthread cpu_thread(cpu_run);
 
     while (!ctx.die) {
-      ui_handle_events();
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      ui_handle_events();
+
+      if (prev_frame != ppu_get_context()->current_frame)
+        ui_update();
+      prev_frame = ppu_get_context()->current_frame;
     }
 
     ctx.running = false;
@@ -84,11 +92,14 @@ int emu_run(int argc, char **argv) {
   return 0;
 }
 
+// 4 T-cycles = 1 M-cycle
 void emu_cycle(int cpu_cycle) {
-  int n = cpu_cycle * 4;
-
-  for (int i = 0; i < n; i++) {
-    ctx.ticks++;
-    timer_tick();
+  for (int i = 0; i < cpu_cycle; i++) {
+    for (int n = 0; n < 4; n++) {
+      ctx.ticks++;
+      timer_tick();
+      ppu_tick();
+    }
+    dma_tick();
   }
 }
