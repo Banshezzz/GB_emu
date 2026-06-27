@@ -1,4 +1,5 @@
 #include <array>
+#include <format>
 #include <iostream>
 #include <vector>
 
@@ -6,7 +7,6 @@
 #include <common.hpp>
 #include <cpu.hpp>
 #include <emu.hpp>
-#include <format>
 #include <instruction.hpp>
 #include <stack.hpp>
 

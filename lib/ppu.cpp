@@ -8,10 +8,6 @@
 static ppu_ctx ctx{0};
 
 void ppu_init() {
-  ctx.current_frame = 0;
-  ctx.line_ticks = 0;
-  ctx.video_buffer.fill(0);
-
   lcd_init();
   LCDS_SET_PPU_MODE(ppu_mode::MODE_OAM);
 }
@@ -47,8 +43,22 @@ u8 ppu_oam_read(u16 address) {
     exit(-1);
   }
 
-  u8 *p = reinterpret_cast<u8 *>(ctx.oam_ram.data());
-  return p[address];
+  int entry_idx = address / 4;
+  int byte_idx = address % 4;
+  oam_entry &e = ctx.oam_ram[entry_idx];
+
+  switch (byte_idx) {
+  case 0:
+    return e.y;
+  case 1:
+    return e.x;
+  case 2:
+    return e.tile;
+  case 3:
+    return (e.f_piority << 7) | (e.f_y_flip << 6) | (e.f_x_flip << 5) |
+           (e.f_dmg_pn << 4) | (e.f_cgb_vram << 3) | (e.f_cgb_pn);
+  }
+  return 0xFF; // unreachable
 }
 
 void oam_write(u16 address, u8 value) {
@@ -58,8 +68,29 @@ void oam_write(u16 address, u8 value) {
     exit(-1);
   }
 
-  u8 *p = reinterpret_cast<u8 *>(ctx.oam_ram.data());
-  p[address] = value;
+  int entry_idx = address / 4;
+  int byte_idx = address % 4;
+  oam_entry &e = ctx.oam_ram[entry_idx];
+
+  switch (byte_idx) {
+  case 0:
+    e.y = value;
+    break;
+  case 1:
+    e.x = value;
+    break;
+  case 2:
+    e.tile = value;
+    break;
+  case 3:
+    e.f_piority = (value >> 7) & 1;
+    e.f_y_flip = (value >> 6) & 1;
+    e.f_x_flip = (value >> 5) & 1;
+    e.f_dmg_pn = (value >> 4) & 1;
+    e.f_cgb_vram = (value >> 3) & 1;
+    e.f_cgb_pn = (value) & 0x07;
+    break;
+  }
 }
 
 void ppu_oam_write(u16 address, u8 value) {

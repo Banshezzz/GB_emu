@@ -11,18 +11,18 @@ static unsigned long colors_default[4] = {0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555,
 struct lcd_ctx {
   // Registers - some will just be for the offset
 
-  u8 lcdc;         // FF40 — LCDC: LCD control
-  u8 lcds;         // FF41 — STAT: LCD status
-  u8 lcd_scroll_Y; // FF42 — SCY
-  u8 lcd_scroll_X; // FF43 — SCX
-  u8 ly;           // FF44 — LY: LCD Y coordinate [read-only]
-  u8 lyc;          // FF45 — LYC: LY compare
-  u8 dma;          // FF46 — DMA: OAM DMA source address & start
-  u8 bg_palette;   // FF47 — BGP (Non-CGB Mode only): BG palette data
+  u8 lcdc{0x91};       // FF40 — LCDC: LCD control
+  u8 lcds{0};          // FF41 — STAT: LCD status
+  u8 lcd_scroll_Y{0};  // FF42 — SCY
+  u8 lcd_scroll_X{0};  // FF43 — SCX
+  u8 ly{0};            // FF44 — LY: LCD Y coordinate [read-only]
+  u8 lyc{0};           // FF45 — LYC: LY compare
+  u8 dma;              // FF46 — DMA: OAM DMA source address & start
+  u8 bg_palette{0xFC}; // FF47 — BGP (Non-CGB Mode only): BG palette data
   // FF48–FF49 — OBP0, OBP1 (Non-CGB Mode only): OBJ palette 0, 1 data
-  std::array<u8, 2> obj_palette;
-  u8 win_y; // FF4A
-  u8 win_x; // FF4B
+  std::array<u8, 2> obj_palette{0xFF};
+  u8 win_y{0}; // FF4A
+  u8 win_x{0}; // FF4B
 
   // Other data
 
