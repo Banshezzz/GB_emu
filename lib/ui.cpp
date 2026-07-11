@@ -1,4 +1,5 @@
 #include <emu.hpp>
+#include <ppu.hpp>
 #include <ui.hpp>
 
 #include <SDL2/SDL.h>
@@ -46,6 +47,13 @@ void ui_init() {
   // Main emulator window
   SDL_CreateWindowAndRenderer(LCD_WIDTH, LCD_HEIGHT, 0, &sdlWindow,
                               &sdlRenderer);
+
+  screen = SDL_CreateRGBSurface(0, LCD_WIDTH, LCD_HEIGHT, 32, 0x00FF0000,
+                                0x0000FF00, 0x000000FF, 0xFF000000);
+
+  sdlTexture =
+      SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_ARGB8888,
+                        SDL_TEXTUREACCESS_STREAMING, LCD_WIDTH, LCD_HEIGHT);
   // Debug window
   SDL_CreateWindowAndRenderer(DEBUG_WIDTH + DEBUG_EXTRA_WIDTH,
                               DEBUG_HEIGHT + DEBUG_EXTRA_HEIGHT, 0,
@@ -107,7 +115,30 @@ void updateDebugWindow() {
   SDL_RenderPresent(sdlDebugRenderer);
 }
 
-void ui_update() { updateDebugWindow(); }
+void ui_update() {
+  SDL_Rect rc;
+  rc.x = rc.y = 0;
+  rc.w = rc.h = 2048;
+
+  for (int line_num = 0; line_num < YRES; line_num++) {
+    for (int x = 0; x < XRES; x++) {
+      rc.x = x * SCALE;
+      rc.y = line_num * SCALE;
+      rc.w = SCALE;
+      rc.h = SCALE;
+
+      SDL_FillRect(screen, &rc,
+                   ppu_get_context()->video_buffer[x + (line_num * XRES)]);
+    }
+  }
+
+  SDL_UpdateTexture(sdlTexture, NULL, screen->pixels, screen->pitch);
+  SDL_RenderClear(sdlRenderer);
+  SDL_RenderCopy(sdlRenderer, sdlTexture, NULL, NULL);
+  SDL_RenderPresent(sdlRenderer);
+
+  updateDebugWindow();
+}
 
 void ui_handle_events() {
   SDL_Event e;

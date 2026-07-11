@@ -5,17 +5,6 @@
 static lcd_ctx ctx;
 
 void lcd_init() {
-  ctx.lcdc = 0x91;
-  ctx.lcd_scroll_X = 0;
-  ctx.lcd_scroll_Y = 0;
-  ctx.ly = 0;
-  ctx.lyc = 0;
-  ctx.bg_palette = 0xFC;
-  ctx.obj_palette[0] = 0xFF;
-  ctx.obj_palette[1] = 0xFF;
-  ctx.win_y = 0;
-  ctx.win_x = 0;
-
   for (int i = 0; i < 4; i++) {
     ctx.bg_colors[i] = colors_default[i];
     ctx.sp1_colors[i] = colors_default[i];
@@ -24,10 +13,33 @@ void lcd_init() {
 }
 
 u8 lcd_read(u16 address) {
-  address -= 0xFF40;
-  u8 *p = reinterpret_cast<u8 *>(&ctx);
-
-  return p[address];
+  switch (address) {
+  case 0xFF40:
+    return ctx.lcdc;
+  case 0xFF41:
+    return ctx.lcds;
+  case 0xFF42:
+    return ctx.lcd_scroll_Y;
+  case 0xFF43:
+    return ctx.lcd_scroll_X;
+  case 0xFF44:
+    return ctx.ly;
+  case 0xFF45:
+    return ctx.lyc;
+  case 0xFF46:
+    return ctx.dma;
+  case 0xFF47:
+    return ctx.bg_palette;
+  case 0xFF48:
+    return ctx.obj_palette[0];
+  case 0xFF49:
+    return ctx.obj_palette[1];
+  case 0xFF4A:
+    return ctx.win_y;
+  case 0xFF4B:
+    return ctx.win_x;
+  }
+  return 0xFF; // unmapped
 }
 
 void update_palette(u8 palette_data, u8 palette) {
@@ -54,22 +66,49 @@ void update_palette(u8 palette_data, u8 palette) {
 
 void lcd_write(u16 address, u8 value) {
   address -= 0xFF40;
-  u8 *p = reinterpret_cast<u8 *>(&ctx);
 
-  p[address] = value;
-
-  if (address == 6)
-    // 0xFF46
+  switch (address) {
+  case 0x00:
+    ctx.lcdc = value;
+    break;
+  case 0x01:
+    ctx.lcds = value;
+    break;
+  case 0x02:
+    ctx.lcd_scroll_Y = value;
+    break;
+  case 0x03:
+    ctx.lcd_scroll_X = value;
+    break;
+  case 0x04:
+    ctx.ly = value;
+    break;
+  case 0x05:
+    ctx.lyc = value;
+    break;
+  case 0x06:
+    ctx.dma = value;
     dma_start(value);
-  else if (address == 7)
-    // 0xFF47
+    break;
+  case 0x07:
+    ctx.bg_palette = value;
     update_palette(value, 0);
-  else if (address == 8)
-    // 0xFF48
+    break;
+  case 0x08:
+    ctx.obj_palette[0] = value & 0b11111100;
     update_palette(value & 0b11111100, 1);
-  else if (address == 9)
-    // 0xFF49
+    break;
+  case 0x09:
+    ctx.obj_palette[1] = value & 0b11111100;
     update_palette(value & 0b11111100, 2);
+    break;
+  case 0x0A:
+    ctx.win_y = value;
+    break;
+  case 0x0B:
+    ctx.win_x = value;
+    break;
+  }
 };
 
 lcd_ctx *lcd_get_context() { return &ctx; }

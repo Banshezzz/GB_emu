@@ -4,10 +4,41 @@
 #include <ppu_sm.hpp>
 #include <ui.hpp>
 
+#include <algorithm>
+
 static u32 target_frame_time = 1000 / 60;
 static long prev_frame_time = 0;
 static long start_timer = 0;
 static long frame_count = 0;
+
+void load_line_sprites() {
+  FIFO_context &fifo_ctx = ppu_get_context()->fifo_ctx;
+  u8 sprite_size = LCDC_OBJ_SIZE();
+
+  for (int i = 0; i < 40; i++) {
+    const oam_entry &e = ppu_get_context()->oam_ram[i];
+
+    // X = 0 means hide the sprites
+    if (!e.x)
+      continue;
+
+    // Max 10 sprites per scanline
+    if (fifo_ctx.line_sprites_count == 10)
+      break;
+
+    // Check if sprite is in current scaneline
+    if (e.y <= (lcd_get_context()->ly + 16) &&
+        (e.y) + sprite_size > (lcd_get_context()->ly + 16)) {
+      fifo_ctx.line_sprites[fifo_ctx.line_sprites_count++] = e;
+    }
+  }
+
+  std::stable_sort(fifo_ctx.line_sprites.begin(),
+                   fifo_ctx.line_sprites.begin() + fifo_ctx.line_sprites_count,
+                   [](const oam_entry &entry_A, const oam_entry &entry_B) {
+                     return entry_A.x < entry_B.x;
+                   });
+}
 
 void increment_ly() {
   lcd_get_context()->ly++;
@@ -78,11 +109,34 @@ void ppu_mode_vblank() {
 }
 
 void ppu_mode_oam() {
-  if (ppu_get_context()->line_ticks >= 80)
+  ppu_ctx &ppu_ctx = *ppu_get_context();
+
+  // Cheating by get alls current line OAM entries in tick 1
+  if (ppu_ctx.line_ticks == 1) {
+    ppu_get_context()->fifo_ctx.line_sprites_count = 0;
+    load_line_sprites();
+  }
+
+  if (ppu_ctx.line_ticks >= 80) {
     LCDS_SET_PPU_MODE(ppu_mode::MODE_XFER);
+
+    ppu_ctx.fifo_ctx.cur_fetch_state = fetch_state::FS_TILE;
+    ppu_ctx.fifo_ctx.line_x = 0;
+    ppu_ctx.fifo_ctx.pushed_x = 0;
+    ppu_ctx.fifo_ctx.fetch_x = 0;
+    ppu_ctx.fifo_ctx.fifo_x = 0;
+  }
 }
 
 void ppu_mode_xfer() {
-  if (ppu_get_context()->line_ticks >= 80 + 172)
+  pipeline_process();
+
+  if (ppu_get_context()->fifo_ctx.pushed_x >= XRES) {
+    pipeline_fifo_reset();
+
     LCDS_SET_PPU_MODE(ppu_mode::MODE_HBLANK);
+
+    if (LCDS_STAT_INT(stat_src::SS_HBLANK))
+      cpu_request_interrupt(interrupt_type::IT_LCD_STAT);
+  }
 }
