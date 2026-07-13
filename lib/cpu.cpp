@@ -55,6 +55,7 @@ bool cpu_step() {
     emu_cycle(1);
     fetch_data();
 
+#ifdef DEBUG_LOGGING
     inst_to_str(&ctx, inst);
     flags = std::format("{}{}{}{}", ctx.cpu_regs.f & (1 << 7) ? 'Z' : '-',
                         ctx.cpu_regs.f & (1 << 6) ? 'N' : '-',
@@ -70,21 +71,10 @@ bool cpu_step() {
         bus_read(pc + 2), ctx.cpu_regs.a, flags, ctx.cpu_regs.b, ctx.cpu_regs.c,
         ctx.cpu_regs.d, ctx.cpu_regs.e, old_h, old_l, ctx.cpu_regs.sp);
 
-    // // GameBoy doctor test log
-    // if (!ctx.starting_iterrupt)
-    //   log_file_test << std::format(
-    //       "A:{:02X} F:{:02X} B:{:02X} C:{:02X} D:{:02X} "
-    //       "E:{:02X} H:{:02X} L:{:02X} SP:{:04X} "
-    //       "PC:{:04X} PCMEM:{:02X},{:02X},{:02X},{:02X}\n",
-    //       ctx.cpu_regs.a, ctx.cpu_regs.f, ctx.cpu_regs.b, ctx.cpu_regs.c,
-    //       ctx.cpu_regs.d, ctx.cpu_regs.e, old_h, old_l, ctx.cpu_regs.sp, pc,
-    //       ctx.cur_opcode, bus_read(pc + 1), bus_read(pc + 2), bus_read(pc +
-    //       3));
-    // else
-    //   ctx.starting_iterrupt = false;
-
     dbg_update();
     dbg_print();
+#endif
+
     execute();
   } else {
     emu_cycle(1);

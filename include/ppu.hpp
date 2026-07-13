@@ -52,16 +52,6 @@ struct FIFO_context {
   // Track the current fetcher position
   u8 fetch_x{0};
 
-  // --- OAM FIFO ---
-
-  std::array<oam_entry, 10> line_sprites;
-  std::array<oam_entry, 3> fetched_entries;
-  // Sprite pixel data for up to 3 fetched sprites, 2 bytes each (low + high
-  // tile data), hence 6 bytes
-  std::array<u8, 6> fetch_entry_data;
-  u8 line_sprites_count{0};
-  u8 fetched_entries_count{0};
-
   // ---  Fetcher ---
 
   fetch_state cur_fetch_state = fetch_state::FS_TILE;
@@ -83,7 +73,20 @@ struct ppu_ctx {
   std::array<oam_entry, 40> oam_ram;
   std::array<u8, 0x2000> vram;
 
+  // --- OAM FIFO ---
+
+  std::array<oam_entry, 10> line_sprites;
+  std::array<oam_entry, 3> fetched_entries;
+  // Sprite pixel data for up to 3 fetched sprites, 2 bytes each (low + high
+  // tile data), hence 6 bytes
+  std::array<u8, 6> fetch_entry_data;
+  u8 line_sprites_count{0};
+  u8 fetched_entries_count{0};
+
+  //
+
   FIFO_context fifo_ctx;
+  u8 line_window{0};
 
   u32 current_frame{0};
   u32 line_ticks{0};
@@ -107,6 +110,8 @@ void ppu_vram_write(u16 address, u8 value);
 u32 pixel_fifo_pop();
 
 void pixel_fifo_push(u32 color);
+
+bool window_visible();
 
 void pipeline_process();
 

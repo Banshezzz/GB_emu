@@ -1,7 +1,6 @@
 #include <array>
 #include <format>
 #include <iostream>
-#include <vector>
 
 #include <bus.hpp>
 #include <common.hpp>
@@ -70,7 +69,7 @@ static void proc_none(cpu_ctx *ctx) {
   exit(-7);
 }
 
-static void proc_nop(cpu_ctx *ctx) { emu_cycle(1); }
+static void proc_nop(cpu_ctx *ctx) {}
 
 static void proc_cb(cpu_ctx *ctx) {
   u8 opcode = ctx->fetch_data;
@@ -218,10 +217,13 @@ static void proc_ld(cpu_ctx *ctx) {
   // LD (BC), A for instance
   if (ctx->dest_is_mem) {
     // if 16 bit register
-    if (is_16_bit(ctx->cur_instr->reg_2))
+    if (is_16_bit(ctx->cur_instr->reg_2)) {
       bus_write_16(ctx->mem_dest, ctx->fetch_data);
-    else
+      emu_cycle(2);
+    } else {
       bus_write(ctx->mem_dest, ctx->fetch_data);
+      emu_cycle(1);
+    }
     return;
   }
 
@@ -234,6 +236,7 @@ static void proc_ld(cpu_ctx *ctx) {
     cpu_set_flags(ctx, 0, 0, hflag, cflag);
     cpu_set_reg(ctx->cur_instr->reg_1, cpu_read_reg(ctx->cur_instr->reg_2) +
                                            static_cast<s8>(ctx->fetch_data));
+    emu_cycle(1);
     return;
   }
 
@@ -353,7 +356,7 @@ static void proc_inc(cpu_ctx *ctx) {
 static void proc_dec(cpu_ctx *ctx) {
   u16 value = cpu_read_reg(ctx->cur_instr->reg_1) - 1;
 
-  if (is_16_bit)
+  if (is_16_bit(ctx->cur_instr->reg_1))
     emu_cycle(1);
 
   // Set value
@@ -384,9 +387,6 @@ static void proc_add(cpu_ctx *ctx) {
               static_cast<s8>(ctx->fetch_data);
 
       z = 0;
-      log_file << std::format("SP: {:04X}, fetch data: {:04X}\n",
-                              cpu_read_reg(ctx->cur_instr->reg_1),
-                              ctx->fetch_data);
       h = ((cpu_read_reg(ctx->cur_instr->reg_1) & 0xF) +
            (ctx->fetch_data & 0xF)) > 0xF;
       c = ((cpu_read_reg(ctx->cur_instr->reg_1) & 0xFF) +

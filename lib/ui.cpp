@@ -1,4 +1,6 @@
+#include <bus.hpp>
 #include <emu.hpp>
+#include <gamepad.hpp>
 #include <ppu.hpp>
 #include <ui.hpp>
 
@@ -7,7 +9,7 @@
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL_rect.h>
-#include <bus.hpp>
+
 #include <format>
 #include <iostream>
 
@@ -140,13 +142,58 @@ void ui_update() {
   updateDebugWindow();
 }
 
+void ui_on_key(bool down, u32 key_code) {
+  // TODO: handle up/down
+
+  switch (key_code) {
+  case SDLK_z: {
+    gamepad_get_state()->a = down;
+    break;
+  }
+  case SDLK_x: {
+    gamepad_get_state()->b = down;
+    break;
+  }
+  case SDLK_RETURN: {
+    gamepad_get_state()->start = down;
+    break;
+  }
+  case SDLK_RSHIFT: {
+    gamepad_get_state()->select = down;
+    break;
+  }
+  case SDLK_UP: {
+    gamepad_get_state()->up = down;
+    break;
+  }
+  case SDLK_DOWN: {
+    gamepad_get_state()->down = down;
+    break;
+  }
+  case SDLK_LEFT: {
+    gamepad_get_state()->left = down;
+    break;
+  }
+  case SDLK_RIGHT: {
+    gamepad_get_state()->right = down;
+    break;
+  }
+  default:
+    break;
+  }
+}
+
 void ui_handle_events() {
   SDL_Event e;
 
   while (SDL_PollEvent(&e)) {
-    // TODO SDL_UpdateWindowSurface(sdlWindow);
-    // TODO SDL_UpdateWindowSurface(sdlTraceWindow);
-    // TODO SDL_UpdateWindowSurface(sdlDebugWindow);
+    if (e.type == SDL_KEYDOWN) {
+      ui_on_key(true, e.key.keysym.sym);
+    }
+
+    if (e.type == SDL_KEYUP) {
+      ui_on_key(false, e.key.keysym.sym);
+    }
 
     if (e.type == SDL_QUIT) {
       emu_get_context()->die = true;

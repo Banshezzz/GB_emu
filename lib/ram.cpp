@@ -37,7 +37,7 @@ u16 hram_read(u16 address) {
 
 void wram_write(u16 address, u8 value) {
   address -= 0xC000;
-  if (address >= 0xCFFF) {
+  if (address >= 0x2000) {
     std::cout << std::format("INVALID WRAM address: {:04X}\n",
                              address + 0xC000);
     exit(-1);
@@ -48,9 +48,9 @@ void wram_write(u16 address, u8 value) {
 
 void hram_write(u16 address, u8 value) {
   address -= 0xFF80;
-  if (address >= 0xFFFE) {
+  if (address >= 0x7F) {
     std::cout << std::format("INVALID HRAM address: {:04X}\n",
-                             address + 0xC000);
+                             address + 0xFF80);
     exit(-1);
   }
 

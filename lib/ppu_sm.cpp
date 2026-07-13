@@ -5,6 +5,7 @@
 #include <ui.hpp>
 
 #include <algorithm>
+#include <format>
 
 static u32 target_frame_time = 1000 / 60;
 static long prev_frame_time = 0;
@@ -12,7 +13,7 @@ static long start_timer = 0;
 static long frame_count = 0;
 
 void load_line_sprites() {
-  FIFO_context &fifo_ctx = ppu_get_context()->fifo_ctx;
+  ppu_ctx &ppu_ctx = *ppu_get_context();
   u8 sprite_size = LCDC_OBJ_SIZE();
 
   for (int i = 0; i < 40; i++) {
@@ -23,24 +24,27 @@ void load_line_sprites() {
       continue;
 
     // Max 10 sprites per scanline
-    if (fifo_ctx.line_sprites_count == 10)
+    if (ppu_ctx.line_sprites_count == 10)
       break;
 
     // Check if sprite is in current scaneline
     if (e.y <= (lcd_get_context()->ly + 16) &&
-        (e.y) + sprite_size > (lcd_get_context()->ly + 16)) {
-      fifo_ctx.line_sprites[fifo_ctx.line_sprites_count++] = e;
+        ((e.y + sprite_size) > (lcd_get_context()->ly + 16))) {
+      ppu_ctx.line_sprites[ppu_ctx.line_sprites_count++] = e;
     }
   }
 
-  std::stable_sort(fifo_ctx.line_sprites.begin(),
-                   fifo_ctx.line_sprites.begin() + fifo_ctx.line_sprites_count,
+  std::stable_sort(ppu_ctx.line_sprites.begin(),
+                   ppu_ctx.line_sprites.begin() + ppu_ctx.line_sprites_count,
                    [](const oam_entry &entry_A, const oam_entry &entry_B) {
                      return entry_A.x < entry_B.x;
                    });
 }
 
 void increment_ly() {
+  if (window_visible() && lcd_get_context()->ly >= lcd_get_context()->win_y &&
+      lcd_get_context()->ly < lcd_get_context()->win_y + YRES)
+    ppu_get_context()->line_window++;
   lcd_get_context()->ly++;
 
   if (lcd_get_context()->ly == lcd_get_context()->lyc) {
@@ -73,18 +77,19 @@ void ppu_mode_hblank() {
       u32 frame_time = end - prev_frame_time;
 
       if (frame_time < target_frame_time) {
-        delay((target_frame_time - frame_time));
+        delay(target_frame_time - frame_time);
       }
 
-      if (end - start_timer >= 1000) {
-        u32 fps = frame_count;
-        start_timer = end;
-        frame_count = 0;
-
-        printf("FPS: %d\n", fps);
-      }
+      end = get_ticks();
 
       frame_count++;
+
+      if (end - start_timer >= 1000) {
+        printf("FPS: %u\n", frame_count);
+        frame_count = 0;
+        start_timer = end;
+      }
+
       prev_frame_time = end;
 
     } else {
@@ -102,6 +107,7 @@ void ppu_mode_vblank() {
     if (lcd_get_context()->ly >= LINES_PER_FRAME) {
       LCDS_SET_PPU_MODE(MODE_OAM);
       lcd_get_context()->ly = 0;
+      ppu_get_context()->line_window = 0;
     }
 
     ppu_get_context()->line_ticks = 0;
@@ -113,7 +119,7 @@ void ppu_mode_oam() {
 
   // Cheating by get alls current line OAM entries in tick 1
   if (ppu_ctx.line_ticks == 1) {
-    ppu_get_context()->fifo_ctx.line_sprites_count = 0;
+    ppu_get_context()->line_sprites_count = 0;
     load_line_sprites();
   }
 
