@@ -20,12 +20,10 @@ void dbg_update() {
 void dbg_print() {
   if (!dbg_msg.empty()) {
     if (dbg_msg.find("Passed") != std::string::npos) {
-      std::cout << "\nTEST PASSED!\n";
-      exit(0);
+      log_file << "\nTEST PASSED!\n";
     } else if (dbg_msg.find("Failed") != std::string::npos) {
-      std::cout << "\nTEST FAILED!\n";
+      log_file << "\nTEST FAILED!\n";
       log_file << dbg_msg;
-      exit(-1);
     }
   }
 };

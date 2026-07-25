@@ -15,12 +15,11 @@
 
 using namespace std::string_view_literals;
 
-typedef struct {
-  // char filename[1024]; // Unnecessary at the moment
+struct cart_context {
   int32_t rom_size;
   std::vector<uint8_t> rom_data;
   rom_header *header;
-} cart_context;
+};
 
 static cart_context ctx;
 
@@ -192,4 +191,6 @@ u8 cart_read(u16 address) {
   return ctx.rom_data[address];
 }
 
-void cart_write(u16 address, u8 value) { ctx.rom_data[address] = value; };
+void cart_write(u16 address, u8 value) {
+  // ctx.rom_data[address] = value;
+};

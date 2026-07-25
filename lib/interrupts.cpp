@@ -2,25 +2,18 @@
 
 #include <bus.hpp>
 #include <cpu.hpp>
+#include <emu.hpp>
 #include <interrupts.hpp>
 #include <stack.hpp>
 
 extern cpu_ctx ctx;
 
 void int_handle(cpu_ctx *ctx, u16 address) {
-  // ctx->starting_iterrupt = true;
-  // log_file_test << std::format(
-  //     "A:{:02X} F:{:02X} B:{:02X} C:{:02X} D:{:02X} "
-  //     "E:{:02X} H:{:02X} L:{:02X} SP:{:04X} "
-  //     "PC:{:04X} PCMEM:{:02X},{:02X},{:02X},{:02X}\n",
-  //     ctx->cpu_regs.a, ctx->cpu_regs.f, ctx->cpu_regs.b, ctx->cpu_regs.c,
-  //     ctx->cpu_regs.d, ctx->cpu_regs.e, ctx->cpu_regs.h, ctx->cpu_regs.l,
-  //     ctx->cpu_regs.sp, ctx->cpu_regs.pc, bus_read(ctx->cpu_regs.pc),
-  //     bus_read(ctx->cpu_regs.pc + 1), bus_read(ctx->cpu_regs.pc + 2),
-  //     bus_read(ctx->cpu_regs.pc + 3));
-
+  emu_cycle(2);
   stack_push_16(ctx->cpu_regs.pc);
+  emu_cycle(2);
   ctx->cpu_regs.pc = address;
+  emu_cycle(1);
 }
 
 bool int_check(cpu_ctx *ctx, u16 address, interrupt_type it) {

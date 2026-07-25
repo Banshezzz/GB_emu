@@ -144,10 +144,10 @@ void fetch_data() {
     return;
   }
   case addr_mode::AM_MR: {
-    ctx.mem_dest = bus_read(ctx.cpu_regs.pc);
+    ctx.mem_dest = cpu_read_reg(ctx.cur_instr->reg_1);
     ctx.dest_is_mem = true;
     emu_cycle(1);
-    ctx.fetch_data = bus_read(cpu_read_reg(ctx.cur_instr->reg_1));
+    ctx.fetch_data = bus_read(ctx.mem_dest);
 
     return;
   }

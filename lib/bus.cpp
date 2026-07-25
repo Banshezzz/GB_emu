@@ -37,9 +37,7 @@ u8 bus_read(u16 address) {
     value = ppu_vram_read(address);
   } else if (address < 0xC000) {
     // External catridge RAM (ERAM)
-    // value = cart_read(address);
     std::cout << std::format("UNSUPPORTED bus read: {:04X}\n", address);
-    // no_impl();
   } else if (address < 0xE000) {
     // Working RAM (WRAM)
     value = wram_read(address);
@@ -50,7 +48,7 @@ u8 bus_read(u16 address) {
     // OAM
     if (dma_transferring())
       return 0xFF;
-    ppu_oam_read(address);
+    value = ppu_oam_read(address);
   } else if (address < 0xFF00) {
     // Not usable, prohibited by Nin
     value = 0;
@@ -84,7 +82,7 @@ void bus_write(u16 address, u8 value) {
     ppu_vram_write(address, value);
   } else if (address < 0xC000) {
     // External catridge RAM (ERAM)
-    cart_write(address, value);
+    std::cout << std::format("UNSUPPORTED bus write: {:04X}\n", address);
   } else if (address < 0xE000) {
     // Working RAM (WRAM)
     wram_write(address, value);
